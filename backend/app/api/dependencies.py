@@ -1,11 +1,17 @@
 
+import logging
+
+import httpx
+
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-import httpx
 from supabase import create_client, Client
 
 from app.core.config import settings
+
+
+logger = logging.getLogger(__name__)
 
 security = HTTPBearer(auto_error=False)
 
@@ -34,6 +40,11 @@ async def get_current_user(
             )
 
         if response.status_code != 200:
+            logger.error(
+                "Supabase Auth returned HTTP %s",
+                response.status_code
+            )
+
             raise HTTPException(
                 status_code=401,
                 detail="Invalid or expired authentication token."
@@ -41,7 +52,12 @@ async def get_current_user(
 
         return response.json()
 
-    except httpx.RequestError:
+    except httpx.RequestError as exc:
+        logger.exception(
+            "Supabase Auth connection failed: %s",
+            type(exc).__name__
+        )
+
         raise HTTPException(
             status_code=503,
             detail="Authentication service is temporarily unavailable."

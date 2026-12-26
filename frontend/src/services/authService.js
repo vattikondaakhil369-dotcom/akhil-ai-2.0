@@ -2,10 +2,14 @@
 import { supabase } from '../lib/supabase';
 
 export async function signInWithGoogle() {
+  const redirectUrl = import.meta.env.DEV
+    ? window.location.origin
+    : 'https://akhilai1.netlify.app';
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: window.location.origin
+      redirectTo: redirectUrl
     }
   });
 
@@ -17,7 +21,9 @@ export async function signInWithGoogle() {
 }
 
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({
+    scope: 'global'
+  });
 
   if (error) {
     throw error;
@@ -36,9 +42,7 @@ export async function getCurrentSession() {
 
 export function listenToAuthChanges(callback) {
   const { data } = supabase.auth.onAuthStateChange(
-    (event, session) => {
-      callback(event, session);
-    }
+    (event, session) => callback(event, session)
   );
 
   return data.subscription;
